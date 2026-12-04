@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#05070F">
+  <meta name="description" content="Liquid Home — 玻璃质感的 Web 桌面导航">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Liquid Home">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Liquid Home</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #05070F;
+      overflow: hidden;
+    }
+
+    /* 首屏加载动画：Flutter 首帧渲染后淡出移除 */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
+      background:
+        radial-gradient(55% 45% at 18% 8%, rgba(91, 108, 255, 0.38), transparent 70%),
+        radial-gradient(50% 40% at 84% 18%, rgba(34, 211, 238, 0.26), transparent 70%),
+        radial-gradient(60% 55% at 55% 102%, rgba(232, 121, 249, 0.22), transparent 70%),
+        linear-gradient(160deg, #080B1A 0%, #111532 55%, #06070F 100%);
+      transition: opacity 0.65s ease;
+    }
+
+    #splash.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .ring {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-top-color: rgba(255, 255, 255, 0.92);
+      animation: spin 0.9s linear infinite;
+      box-shadow: 0 0 36px rgba(120, 140, 255, 0.35);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .brand {
+      color: #F6F8FF;
+      font: 600 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0.34em;
+      text-indent: 0.34em;
+    }
+
+    .hint {
+      color: rgba(246, 248, 255, 0.42);
+      font: 400 11px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0.18em;
+      animation: breathe 2.4s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.9; }
+    }
+
+    .bar {
+      width: 132px;
+      height: 2px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, rgba(125, 211, 252, 0), #7DD3FC, rgba(125, 211, 252, 0));
+      animation: slide 1.4s ease-in-out infinite;
+    }
+
+    @keyframes slide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ring, .hint, .bar i { animation: none; }
+    }
+  </style>
+</head>
+<body style="background:#05070F">
+
+  <div id="splash">
+    <div class="ring"></div>
+    <div class="brand">LIQUID HOME</div>
+    <div class="bar"><i></i></div>
+    <div class="hint">正在装载桌面</div>
+  </div>
+
+  <script>
+    // 开发阶段禁用 Service Worker，避免浏览器一直跑缓存的旧构建。
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) {
+          r.unregister();
+        });
+      });
+      if (window.caches) {
+        caches.keys().then(function (keys) {
+          keys.forEach(function (k) {
+            caches.delete(k);
+          });
+        });
+      }
+    })();
+  </script>
+
+  <script>
+    // Flutter 渲染出首帧后会派发 flutter-first-frame，此时淡出加载层。
+    (function () {
+      var splash = document.getElementById('splash');
+      function dismiss() {
+        if (!splash || !splash.parentNode) return;
+        splash.classList.add('hide');
+        setTimeout(function () {
+          if (splash.parentNode) splash.parentNode.removeChild(splash);
+        }, 700);
+      }
+      window.addEventListener('flutter-first-frame', dismiss);
+      // 兜底：即使事件没触发，也不要永远挡住页面。
+      setTimeout(dismiss, 20000);
+    })();
+  </script>
+
+  <script>
+    // 桌面使用自己的玻璃右键菜单，屏蔽浏览器原生菜单。
+    // 只拦截 Flutter 画布内的右键，避免影响页面外元素。
+    (function () {
+      window.addEventListener(
+        'contextmenu',
+        function (e) {
+          var target = e.target;
+          if (target && target.closest && target.closest('flutter-view')) {
+            e.preventDefault();
+            return false;
+          }
+        },
+        true
+      );
+    })();
+  </script>
+
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# 显式指定 Compose 项目名，避免默认取目录名（如 src）
+name: liquid-home
+
+services:
+  liquid-home:
+    build:
+      context: .
+      args:
+        # 国内网络可改成 https://pypi.tuna.tsinghua.edu.cn/simple
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: liquid-home:${IMAGE_TAG:-latest}
+    container_name: liquid-home
+    restart: unless-stopped
+    # 与 NAS 主机用户保持一致，避免 /data 里的文件变成 root 所有
+    user: "${PUID:-0}:${PGID:-0}"
+    ports:
+      # 左边是主机端口，可自定义；容器内固定 8080
+      - "${APP_PORT:-8123}:8080"
+    environment:
+      LIQUID_HOST: 0.0.0.0
+      LIQUID_PORT: 8080
+      LIQUID_DB: /data/database/liquid.db
+      LIQUID_UPLOADS: /data/upload
+      LIQUID_WEB_ROOT: /app/web
+      LIQUID_ADMIN_USERNAME: ${LIQUID_ADMIN_USERNAME:-admin}
+      LIQUID_ADMIN_PASSWORD: ${LIQUID_ADMIN_PASSWORD:-123456}
+      LIQUID_SECRET: ${LIQUID_SECRET:-}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=2)"
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s

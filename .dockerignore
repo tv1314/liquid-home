@@ -1,0 +1,25 @@
+# 构建镜像时只带运行必需文件，避免把 venv、测试和平台工程塞进上下文。
+.git
+.idea
+.dart_tool
+build/app
+build/ios
+build/android
+build/windows
+android
+ios
+windows
+macos
+linux
+web
+test
+tool
+docs
+server/.venv
+server/data
+server/.pytest_cache
+**/__pycache__
+**/*.pyc
+*.log
+开发计划.md
+README.md
